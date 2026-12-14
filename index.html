@@ -355,13 +355,34 @@
                 return;
             }
 
-            divMapa.innerHTML = "";
+                        divMapa.innerHTML = "";
             mapa = L.map("mapa").setView([40.2, -3.5], 6);
-            L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
+
+            const capaCarto = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
                 attribution: "&copy; OpenStreetMap &copy; CARTO",
                 subdomains: "abcd",
                 maxZoom: 19
             }).addTo(mapa);
+
+            // Si CARTO falla, usa OpenStreetMap
+            let fallos = 0;
+            let usandoOSM = false;
+            capaCarto.on("tileerror", function () {
+                fallos++;
+                if (fallos >= 3 && !usandoOSM) {
+                    usandoOSM = true;
+                    mapa.removeLayer(capaCarto);
+                    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                        attribution: "&copy; OpenStreetMap",
+                        maxZoom: 19
+                    }).addTo(mapa);
+                }
+            });
+
+            // Recalcula el tamaño por si el mapa se ve gris o cortado
+            setTimeout(function () { mapa.invalidateSize(); }, 300);
+            window.addEventListener("load", function () { mapa.invalidateSize(); });
+
             ponerMarcadores();
         }
 
